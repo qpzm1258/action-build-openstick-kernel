@@ -460,6 +460,7 @@ jobs:
         files: | 
           rootfs.img
           boot.img
+          artifacts/*.deb
 
     # 10. 删除runs
     - name: Delete releases and workflows runs
