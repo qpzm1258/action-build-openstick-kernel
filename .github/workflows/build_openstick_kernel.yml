@@ -83,11 +83,11 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y \
           build-essential libncurses-dev libssl-dev bc flex bison \
-          gcc-15 g++-15 dpkg-dev kmod cpio rsync u-boot-tools \
+          gcc-16 g++-16 dpkg-dev kmod cpio rsync u-boot-tools \
           debhelper libelf-dev libssl-dev coreutils \
-          android-sdk-libsparse-utils wget gcc-15-aarch64-linux-gnu \
+          android-sdk-libsparse-utils wget gcc-16-aarch64-linux-gnu \
           curl libdw-dev f2fs-tools mkbootimg debootstrap \
-          llvm clang lld fakeroot
+          llvm-22 clang-22 lld-22 fakeroot
       #    wget http://ftp.debian.org/debian/pool/main/a/android-platform-tools/mkbootimg_34.0.5-12_all.deb
       #    sudo dpkg -i mkbootimg_34.0.5-12_all.deb
       #    wget http://ftp.debian.org/debian/pool/main/d/debootstrap/debootstrap_1.0.144_all.deb
@@ -117,14 +117,15 @@ jobs:
         cd linux-src
         export ARCH=$ARCH
         if [ "${{ inputs.cc_type }}" = "clang" ]; then
-          export LD=ld.lld
+          export CLANG=clang-22
+          export LD=ld.lld-22
           export LLVM=1
           export LLVM_IAS=1
           unset CC
           unset HOSTCC
         else
-          export CC=gcc-15
-          export HOSTCC=gcc-15
+          export CC=gcc-16
+          export HOSTCC=gcc-16
           unset LLVM
           unset LLVM_IAS
         fi
@@ -204,15 +205,16 @@ jobs:
         # make -j$(nproc) all
         export ARCH=$ARCH
         if [ "${{ inputs.cc_type }}" = "clang" ]; then
-          export LD=ld.lld
+          export CLANG=clang-22
+          export LD=ld.lld-22
           export LLVM=1
           export LLVM_IAS=1
           export KALLSYMS_EXTRA_PASS=1
           unset CC
           unset HOSTCC
         else
-          export CC=gcc-15
-          export HOSTCC=gcc-15
+          export CC=gcc-16
+          export HOSTCC=gcc-16
           unset LLVM
           unset LLVM_IAS
           unset KALLSYMS_EXTRA_PASS
