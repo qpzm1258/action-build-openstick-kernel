@@ -37,6 +37,11 @@ on:
         description: 'Config profile (defconfig/custom)'
         required: true
         default: 'custom'
+      enable_rt:
+        description: 'Enable the PREEMPT_RT real-time kernel'
+        type: boolean
+        required: true
+        default: false
       ssh:
         description: 'SSH connection to Actions'
         required: false
@@ -159,6 +164,11 @@ jobs:
             make olddefconfig
             ;;
         esac
+        if [ "${{ inputs.enable_rt }}" = "true" ]; then
+          scripts/config --enable PREEMPT_RT
+        else
+          scripts/config --disable PREEMPT_RT
+        fi
         echo "kernel_ver=$(make kernelversion)" >> $GITHUB_OUTPUT
         # 去掉 -rc 等后缀，只取前两位
         clean_version=$(echo "$version" | sed 's/-.*//' )
@@ -183,6 +193,9 @@ jobs:
           echo "CONFIG_LTO_CLANG_THIN=y" >> .config
         fi
         make olddefconfig
+        if [ "${{ inputs.enable_rt }}" = "true" ] && ! grep -q '^CONFIG_PREEMPT_RT=y$' .config; then
+          echo "WARNING: PREEMPT_RT is not supported by the selected kernel configuration; continuing without RT." >&2
+        fi
         make savedefconfig
         git apply $GITHUB_WORKSPACE/workspace/patch/ufi.patch
         if [ ! -z "${{ inputs.localversion }}" ]; then
