@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sat, 12 Dec 2026 00:00:00 +0000
+Subject: [PATCH] wifi: wcn36xx: validate scan band and channel
+
+Some WCN3620 firmware reports scan results with an rf_band value that
+selects the 5 GHz channel mapping, although the device only registers
+the 2.4 GHz band. The resulting RX status can refer to a band that is
+not registered, causing a NULL-band access in the receive path.
+
+If a scan result resolves to 5 GHz but the wiphy has no registered
+5 GHz band, reinterpret its descriptor channel as 2.4 GHz. Validate the
+resulting frequency against the registered channel table before updating
+survey data or delivering the frame. This also drops malformed or
+unsupported scan frequencies on dual-band devices.
+
+The check is placed after the common scan-band decoding so it works with
+both upstream code and MSM8916 trees that already carry a WCN3620-specific
+fallback.
+
+Fixes: 8a27ca394782 ("wcn36xx: Correct band/freq reporting on RX")
+---
+ drivers/net/wireless/ath/wcn36xx/txrx.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+--- a/drivers/net/wireless/ath/wcn36xx/txrx.c
++++ b/drivers/net/wireless/ath/wcn36xx/txrx.c
+@@ -381,6 +381,16 @@
+ 			status.band = NL80211_BAND_2GHZ;
+ 			status.freq = ieee80211_channel_to_frequency(hwch, status.band);
+ 		}
++
++		/* Firmware may report a 5 GHz scan result on a 2.4 GHz-only radio. */
++		if (status.band == NL80211_BAND_5GHZ &&
++		    !wcn->hw->wiphy->bands[NL80211_BAND_5GHZ]) {
++			status.band = NL80211_BAND_2GHZ;
++			status.freq = ieee80211_channel_to_frequency(hwch, status.band);
++		}
++
++		if (!ieee80211_get_channel(wcn->hw->wiphy, status.freq))
++			goto drop;
+ 	} else {
+ 		status.band = WCN36XX_BAND(wcn);
+ 		status.freq = WCN36XX_CENTER_FREQ(wcn);
+-- 
+2.43.0

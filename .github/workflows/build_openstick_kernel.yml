@@ -163,10 +163,13 @@ jobs:
         clean_version=$(echo "$version" | sed 's/-.*//' )
         IFS='.' read -r major minor _ <<< "$clean_version"
         echo "Parsed version: $major.$minor"
-        if (( major > 6 )) || { (( major = 6 )) && (( minor > 11 )); }; then
+        if (( major > 6 || (major == 6 && minor >= 6) )); then
+          git apply "$GITHUB_WORKSPACE/workspace/patch/wcn36xx-validate-scan-channel.patch"
+        fi
+        if (( major > 6 )) || { (( major == 6 )) && (( minor > 11 )); }; then
           git apply $GITHUB_WORKSPACE/workspace/patch/smsm-empty-phandle.patch
         fi
-        if (( major > 6 )) || { (( major = 6 )) && (( minor > 8 )); }; then
+        if (( major > 6 )) || { (( major == 6 )) && (( minor > 8 )); }; then
           git apply $GITHUB_WORKSPACE/workspace/patch/post-init-providers-msm8916-dtsi.patch
         fi
         # if (( major > 6 )) || { (( major = 6 )) && (( minor > 18 )); }; then
